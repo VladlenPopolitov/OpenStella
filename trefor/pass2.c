@@ -352,7 +352,7 @@ void pass2(){
  Cnsymb=0; Cason=2; Chln=0; Psptr=0;
  Csymb=text[0];/* ML.BAYT Csymb */
  while( /*3: PUT@ HE UKA3YVAET HA @Ky KORNEVOGO U3LA*/
-   Psptr!=0 || Csymb!=_Attention || text[Cnsymb+1]!=_Ky
+   Cnsymb+1<Nbyte && (Psptr!=0 || Csymb!=_Attention || text[Cnsymb+1]!=_Ky)
  ) {
    /*4: UMEN@6IT@ POLOVINU DEREVA SPRAVA OT PUT@ PRI INV Q32 */
  if( Csymb==_Attention)  {
