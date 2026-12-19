@@ -8,6 +8,7 @@ binaries are not written into the source tree.
 
 - CMake 3.10 or newer
 - A C compiler
+- Perl with the standard `Test::More` module (for tests)
 
 ## Configure and build
 
@@ -67,6 +68,28 @@ Use a compiler-supported standard name, such as `gnu11`, `c11`, or `c99`.
 The legacy Unix and pointer configuration macros `unix` and `POINTER` are also
 defined automatically, matching the original makefile.
 
+## Language golden tests
+
+The Perl `Test::More` runner executes each `tests/golden/*.trf` fixture through
+the built `trefor` executable and compares its output to the matching
+`*.expected.f`. CRLF line endings are normalized during comparison. Run just
+this suite with:
+
+```sh
+ctest --test-dir build -R trefor_golden --output-on-failure
+```
+
+You can also run the script directly through `prove`:
+
+```sh
+TREFOR_BIN=build/trefor prove -v tests/run_golden.t
+```
+
+`TREFOR_GOLDEN_DIR` can override the default fixture directory when running the
+script directly. CTest passes both paths explicitly.
+The feature-to-fixture matrix is in [tests/COVERAGE.md](tests/COVERAGE.md).
+The golden tests are also included in the sanitizer CTest run below.
+
 ## Sanitizers and corpus tests
 
 The optional `ENABLE_SANITIZERS` setting instruments the C targets with
@@ -81,15 +104,16 @@ cmake -B build-asan \
 cmake --build build-asan -j"$(nproc)"
 ```
 
-Run the input corpus against `trefor` with:
+Run the sanitizer corpus and language golden tests with:
 
 ```sh
 ctest --test-dir build-asan --output-on-failure
 ```
 
-CTest registers one test for each file in `tests/corpus/`. Inputs and generated
-outputs are isolated in the build tree. Sanitizer diagnostics and abnormal
-process termination fail the corresponding test; normal Trefor syntax-error
+CTest registers one test for each file in `tests/corpus/`, plus the Perl
+golden suite. Corpus inputs and generated outputs are
+isolated in the build tree. Sanitizer diagnostics and abnormal process
+termination fail the corresponding corpus test; normal Trefor syntax-error
 return codes are allowed for intentionally malformed corpus files. The tests
 set the following diagnostic options automatically:
 

@@ -102,6 +102,7 @@ add_custom_target(allifc DEPENDS trf treforifc)
 install(TARGETS trf trefor trefor95 treforifc RUNTIME DESTINATION bin)
 
 enable_testing()
+find_package(Perl REQUIRED)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(TREFOR_ASAN_OPTIONS "detect_leaks=1:halt_on_error=0:print_stacktrace=1")
@@ -133,3 +134,15 @@ foreach(corpus_file IN LISTS TREFOR_CORPUS_FILES)
             "ASAN_OPTIONS=${TREFOR_ASAN_OPTIONS};UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=0"
     )
 endforeach()
+
+add_test(
+    NAME trefor_golden
+    COMMAND "${PERL_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_golden.t"
+        "$<TARGET_FILE:trefor>"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/golden"
+)
+set_tests_properties(trefor_golden PROPERTIES
+    ENVIRONMENT
+        "ASAN_OPTIONS=${TREFOR_ASAN_OPTIONS};UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=0"
+)
