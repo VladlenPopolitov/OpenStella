@@ -55,9 +55,9 @@ static char FileName[LC],              /* Buffer for filename */
      Fblank[7]={"      "};
 /* --= Make ifdef here !!! */
 static char DefType[10]="inc      ";
-static Integer2 Oldlst[MAXLEVEL],Lsts;  /* statck for print mode */
+static Integer2 Oldlst[MAXLEVEL+1],Lsts;  /* statck for print mode */
 static char Lstyes='S',Lstno='N';       /* print start , print stop */
-static char List=0,Fort=0,Pascal=0,Oldlis[MAXLEVEL],Lists;
+static char List=0,Fort=0,Pascal=0,Oldlis[MAXLEVEL+1],Lists;
 /* Variables for RDR */
 static int Irdr,Endin=0;
 static unsigned int SR;
@@ -755,7 +755,10 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
 	   C2=Slcode[Lp7];   /* Code of service word */
 	    switch(Ip7){
 		   case 1 :  _TextCC;break;
-		   case 2 :  _TextCC;
+		   case 2 :  if(Jcase>=NCASEMAX-1) {
+		              Dtcdia(Diagn,1,Zero,&Idiag,&Retcod); break;
+		            }
+		            _TextCC;
 		    Jcase=Jcase+1;Ncase[Jcase]=0;     /*  Case,Select */
 		    Lcase[Jcase]=ltext;++ltext; /*  Reserve Byte */
 		    break;
@@ -821,6 +824,7 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
                       }
                    } else {
              Dtcdia(Diagn,18,Zero,&Idiag,&Retcod);
+             S=1;
                     } break;
 		   case 9 : _TextCC;
                    Fort=1;Pascal=0;   /*  _Fortran */
