@@ -363,23 +363,23 @@ int main(int argc,char **argv){
 #ifdef POINTER
  text=(unsigned char *)malloc((size_t)NTEXTMAX);
  /* Local indeces of nodes */
- Lind=(Integer2*)malloc((LINDMAX+5*NODEMAX+2*NDEFMAX+2*CALLMAX+PROCMAX)*sizeof(Integer2));
+ Lind=(Integer2*)malloc((LINDMAX+5*NODEMAX+2*NDEFMAX+2*CALLMAX+PROCMAX+2)*sizeof(Integer2));
  Atext=(Integer*)malloc((NODEMAX+2*NDEFMAX)*sizeof(Integer)); /*Addresses of Node texts */
  if(!text || !Lind || !Atext) {
    fprintf(stderr,"Not enough memory for compiler buffer\n");
    return 28;
  }
  memset((void*)text,0,NTEXTMAX);
- memset((void*)Lind,0,(LINDMAX+5*NODEMAX+2*NDEFMAX+2*CALLMAX+PROCMAX)*sizeof(Integer2));
+ memset((void*)Lind,0,(LINDMAX+5*NODEMAX+2*NDEFMAX+2*CALLMAX+PROCMAX+2)*sizeof(Integer2));
  memset((void*)Atext,0,(NODEMAX+2*NDEFMAX)*sizeof(Integer) );
  Plind=Lind+LINDMAX;           /* Local index pointer */
- Ason=Plind+NODEMAX;           /* Address of Son nodes */
+ Ason=Plind+NODEMAX+1;         /* Address of Son nodes */
  Nofson=Ason+NODEMAX;          /* Number of Son nodes */
  Headln=Nofson+NODEMAX;        /* Number of Tree line where node head is kept */
  Alspre=Headln+NODEMAX;        /* alias predecessor in given node */
  Alpred=Alspre+NODEMAX;        /* alias predecessor */
  Palias=Alpred+NDEFMAX;        /* pointer to beginning of i-th alias name */
- Nc1st=Palias+NDEFMAX;         /* first call of procedure */
+ Nc1st=Palias+NDEFMAX+1;       /* first call of procedure */
  Nextc=Nc1st+PROCMAX;          /* next call of procedure */
  Retlab=Nextc+CALLMAX;         /* buffer for return labels */
  Talbeg=Atext+NODEMAX;         /* pointer to beginning of i-th alias def. in TEXT */

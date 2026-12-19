@@ -578,6 +578,11 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
         while( S ) {
           if( Sals ) {
              if( Alsrf==1 ) {
+                if(Ndef>=NDEFMAX) {
+                  Dtcdia(Diagn,16,Zero,&Idiag,&Retcod);
+                  Alsrf=0; _Symrdr=OSrdr;
+                  Anls=8; goto Lab1000;
+                }
                 Talfin[Ndef]=ltext;Ndef++;
                 Alsrf=0; _Symrdr=OSrdr;
              }
@@ -587,6 +592,14 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
                   in Pals - Number of Program */
              Iclass=Aclass[SR]; /* --= Corrected here SR+1 and -1 added */
              Ips=(Sals-1)*8+Iclass-1; Pals=PPals[Ips]; Sals=SSals[Ips];
+             if((Ndef>=NDEFMAX &&
+                 (Pals==2 || Pals==3 || Pals==4 || Pals==5 ||
+                  Pals==6 || Pals==10 || Pals==11 || Pals==13)) ||
+                (Lproc && Ndef>=NDEFMAX-1 &&
+                 (Pals==3 || Pals==4 || Pals==10 || Pals==13))) {
+               Dtcdia(Diagn,16,Zero,&Idiag,&Retcod);
+               Alsrf=0; Anls=8; goto Lab1000;
+             }
              /*2: Perform program number Pals */
              switch(Pals){
               case 1 : Anls=8; goto Lab1000;  /*  Resume RDR, Return to 2008 */
@@ -763,7 +776,11 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
                           ltext=ltext+4;break;
 	/* deflist */case 3: _TextCC; Sals=8; Ltxdef=ltext;
                           ltext=ltext+4; Lroot=0;break;
-        /* trace */  case 4: _TextCC; Sals=3;  Ltxdef=ltext; ltext=ltext+4;
+        /* trace */  case 4:
+                 if(Ndef>=NDEFMAX || (Lproc && Ndef>=NDEFMAX-1)) {
+                   Dtcdia(Diagn,16,Zero,&Idiag,&Retcod); break;
+                 }
+                 _TextCC; Sals=3;  Ltxdef=ltext; ltext=ltext+4;
                  Dtcdia(Diagn,13,Zero,&Idiag,&Retcod);
                              Trace=_S_Plus; Alpred[Ndef]=Alsprc; Alsprc=Ndef;
 			     {int i;
@@ -773,7 +790,11 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
 			    Palias[Ndef+1]=Calias; Talbeg[Ndef]=ltext;break;
 	    /* outcom */ case 5: Outcom=1;
 	      Dtcdia(Diagn,14,Zero,&Idiag,&Retcod); break;
-	    /* proc   */ case 6: _TextCC; ++Nproc;
+	    /* proc   */ case 6:
+			       if(Nproc>=PROCMAX-1) {
+				 Dtcdia(Diagn,1,Zero,&Idiag,&Retcod); break;
+			       }
+			       _TextCC; ++Nproc;
 			       C2=Nproc; /*  TWO BYTES after @PROC = Nproc */
 			       #ifndef ALLIGN
                     *(Integer2*)&text[ltext]=C2;
@@ -994,6 +1015,11 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
             _TextCCp(_Ko);
             Lproc=0;
 	   } else if( Lcall){
+            if(Ncall>=CALLMAX-1) {
+              Dtcdia(Diagn,1,Zero,&Idiag,&Retcod);
+              Lcall=0;
+              break;
+            }
             text[ltext]=_S_Blank;++ltext;
             CHK(ltext);
             /*retc: complete call and return after call */
@@ -1133,6 +1159,9 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
    Dtcdia(Diagn,2,Zero,&Idiag,&Retcod);
    Clind=Clind-Llind;
 
+ } else if(Lnodes>=NODEMAX) {
+   Dtcdia(Diagn,1,Zero,&Idiag,&Retcod);
+   Clind=Clind-Llind;
  } else {
    /*3: Add to NODES New String, Increase Cnode.Nofson .
  Put code @Tr (request) to Text */

@@ -87,7 +87,7 @@ EXTERN  Integer      (*Talbeg),(*Talfin);
 EXTERN unsigned char ___far text[NTEXTMAX];
  /* The following 9 arrays form the structure of variable NODES: */
 EXTERN  Integer2  ___far Lind[ LINDMAX],       /* Local indeces of nodes */
-	   Plind[NODEMAX],      /* Local index pointer */
+	   Plind[NODEMAX+1],    /* Local index pointer */
 	   Ason[NODEMAX],       /* Address of Son nodes */
 	   Nofson[NODEMAX],     /* Number of Son nodes */
 	   Headln[NODEMAX],     /* Number of Tree line where node head is kept */
@@ -95,7 +95,7 @@ EXTERN  Integer2  ___far Lind[ LINDMAX],       /* Local indeces of nodes */
 EXTERN  Integer2 ___far Alpred[NDEFMAX],               /* alias predecessor */
 	   Alsprc,              /* current alias predecessor */
 	   Calias,              /* current free position in ALIAS NAMES */
-	   Palias[NDEFMAX];              /* pointer to beginning of i-th alias name */
+	   Palias[NDEFMAX+1];            /* pointer to beginning of i-th alias name */
 /* _Integer  Nc1st,  /* first call of procedure */
 /*           Nextc,  /* next call of procedure */
 /*           Retlab; /* buffer for return labels */
