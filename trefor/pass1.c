@@ -510,7 +510,8 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
     Lab1003: ;  /*  Resume ANLS */
     /*1: Print Header of Node from Card, Diagn, Cardn */
       /*1: Fill the line of the Header with Minuses  */
-      memset(Card+lcard,_S_Minus,LC-lcard-1);
+      if(lcard<LC) memset(Card+lcard,_S_Minus,LC-lcard-1);
+      else Dtcdia(Diagn,1,Zero,&Idiag,&Retcod);
       Card[LC-1]=0;
       fprintf(Include[LISTING]," %4d%c%s %-34s\n",Cardn,Mark,Card,Diagn);
       if(Idiag>0) {
@@ -1200,21 +1201,27 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
          if(_Symrdr==_S_Semicol) { S=1; goto _P33 ; } else
          if( Lastch==_S_Blank && _Symrdr!=_S_Blank )
            {Nwords=Nwords+1;Lastch=_Symrdr;
-            ifn=ifn+1;
+            if(ifn<LC-2) ifn=ifn+1; else ifn=LC;
+            if(ifn<LC)
+            {
             #ifdef unix
              FileName[ifn]=SR;
             #else
              FileName[ifn]=ToUpper(SR);
             #endif
+            }
             } else
          if( Lastch==_S_Blank && _Symrdr==_S_Blank) { Lastch=_Symrdr ;}
-         else {Lastch=_Symrdr; ifn=ifn+1;
+         else {Lastch=_Symrdr;
+            if(ifn<LC-2) ifn=ifn+1; else ifn=LC;
+            if(ifn<LC)
+            {
             #ifdef unix
              FileName[ifn]=SR;
             #else
              FileName[ifn]=ToUpper(SR);
             #endif
-                  
+            }
          }
 
           break;
@@ -1222,9 +1229,20 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
           /*R: Open new include Level, Check Fileid *>*/
           /*extension: Does FileName complete ?  DOS */
     { int L;
+    if(ifn>=LC) {
+     memset(FileName,_S_Blank,LC);
+     Dtcdia(Diagn,12,Zero,&Idiag,&Retcod);
+     break;
+    }
     L=ifn;
     FileName[L+1]=0;
     while( L>1 && FileName[L] != _Point && FileName[L] != DIR_DELIMITER ) --L;
+    if((FileName[L]==_Point && L==ifn && ifn>LC-5) ||
+       ((FileName[L]==DIR_DELIMITER || L==1) && ifn>LC-6)) {
+     memset(FileName,_S_Blank,ifn);
+     Dtcdia(Diagn,12,Zero,&Idiag,&Retcod);
+     break;
+    }
     if( FileName[L]==_Point && L == ifn) {
         strcpy(FileName+1+ifn,"inc");
         #ifdef _DEBUG_TRF_

@@ -436,10 +436,11 @@ void pass2(){
    Cnsymb+=2;
   Lalias=0;
   Cnsymb=Cnsymb+1; Csymb=text[Cnsymb];
-  while( Csymb!=_S_Blank && Lalias < LC ){
+  while( Csymb!=_S_Blank && Lalias < LC-1 ){
     Lalias=Lalias+1; Alias[Lalias]=Csymb;
     Cnsymb=Cnsymb+1; Csymb=text[Cnsymb];
   }
+  if(Csymb!=_S_Blank) goto LabPerror;
 
   /*2: Scan TABALS upward using ALPRED and find Cdef of ALIAS in
        TABALS, then Founda=1 else Founda=0 */
@@ -486,10 +487,11 @@ void pass2(){
   /*1: Accumulate alias name ALIAS() */
   Lalias=0;
   Pathal++; Csymb=text[Pathal];
-  while( Csymb!=_S_Blank && Lalias < LC ){
+  while( Csymb!=_S_Blank && Lalias < LC-1 ){
     Lalias=Lalias+1; Alias[Lalias]=Csymb;
     Pathal=Pathal+1; Csymb=text[Pathal];
   }
+  if(Csymb!=_S_Blank) goto LabPerror;
   /*2: Scan TABALS upward using ALPRED and find Cdef of ALIAS in
        TABALS, then Founda=1 else Founda=0 */
  Csdef=Alsprc; Founda=0;
@@ -663,6 +665,7 @@ Lab2003:; Pathal=Pathal+1;
 	    Jprog=2; CallOutLT(3);
 	    Cnsymb=Cnsymb+1; Sw=text[Cnsymb];
 	    while( isalnum(Sw) ) /* Digit or Letter */ {
+	       if(Cvardo>=NDOMAX) goto LabPerror;
 	       VARDO[Cvardo]=ToUpper(Sw); /* --=2 Add ToUpper */
 	       Cvardo=Cvardo+1;
 	       Synt=8; goto LabWriter;
