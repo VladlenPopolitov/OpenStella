@@ -125,8 +125,11 @@ UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=0
 Leak detection is enabled on Linux. It is disabled on platforms where the
 compiler's AddressSanitizer runtime does not support LeakSanitizer.
 
-The corpus contains 20 valid, malformed, boundary, and stress inputs. Recreate
-them with Python 3 if needed:
+The corpus generator creates 72 valid, malformed, boundary, and stress inputs,
+including regression cases for fixed-buffer limits. Some boundary tests
+intentionally fail CTest when ASan/UBSan detects a pre-existing out-of-bounds
+access; see [tests/BUFFER_AUDIT.md](tests/BUFFER_AUDIT.md) for the audited
+limits and current findings. Recreate the corpus with Python 3 if needed:
 
 ```sh
 python3 tests/generate_corpus.py

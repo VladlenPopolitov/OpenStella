@@ -120,6 +120,17 @@ foreach(corpus_file IN LISTS TREFOR_CORPUS_FILES)
         "${test_work_dir}/${test_name}.txt"
         COPYONLY
     )
+    file(GLOB corpus_include_files
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/corpus/${test_name}_inc_*.inc"
+    )
+    foreach(include_file IN LISTS corpus_include_files)
+        get_filename_component(include_name "${include_file}" NAME)
+        configure_file(
+            "${include_file}"
+            "${test_work_dir}/${include_name}"
+            COPYONLY
+        )
+    endforeach()
     add_test(
         NAME "corpus_${test_name}"
         COMMAND "${CMAKE_COMMAND}"
@@ -130,6 +141,7 @@ foreach(corpus_file IN LISTS TREFOR_CORPUS_FILES)
     )
     set_tests_properties("corpus_${test_name}" PROPERTIES
         WORKING_DIRECTORY "${test_work_dir}"
+        TIMEOUT 30
         ENVIRONMENT
             "ASAN_OPTIONS=${TREFOR_ASAN_OPTIONS};UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=0"
     )
