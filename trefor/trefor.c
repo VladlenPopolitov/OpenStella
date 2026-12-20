@@ -90,15 +90,15 @@ static int AppendPath(char *path,size_t size,const char *part)
 // function deletes "blank" symbols at end of string
 */
 void deleteBlank(char* str)
-{size_t i,l=strlen(str);
+{int i,l=strlen(str);
  char newstr[500];  newstr[0]=0;
 //delete whitespaces or newline characters at end
  for(i=l-1;(i>=0)&&isBlank(str[i]);i--){}
  str[i+1]=0;//cut off the string
 
  //delete whitespaces or newline characters at beginning
- for(i=0;i<strlen(str)&&isBlank(str[i]);i++){}
- substring(newstr,str,i,strlen(str));
+ for(i=0;i<(int)strlen(str)&&isBlank(str[i]);i++){}
+ substring(newstr,str,i,(int)strlen(str));
  strcpy(str,newstr);
 
 }
