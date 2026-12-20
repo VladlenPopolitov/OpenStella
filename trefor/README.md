@@ -98,6 +98,24 @@ script directly. CTest passes both paths explicitly.
 The feature-to-fixture matrix is in [tests/COVERAGE.md](tests/COVERAGE.md).
 The golden tests are also included in the sanitizer CTest run below.
 
+## Valgrind
+
+The optional `ENABLE_VALGRIND` setting runs corpus and golden tests through
+Valgrind with full leak checking and origin tracking. It disables
+`ENABLE_SANITIZERS`, since Valgrind and compiler sanitizers should not be used
+together, and builds with debug symbols and no optimization:
+
+```sh
+cmake -S . -B build-valgrind -DENABLE_VALGRIND=ON
+cmake --build build-valgrind
+ctest --test-dir build-valgrind --output-on-failure
+```
+
+CMake uses the system `valgrind` when available. If it is unavailable, the
+tests use `tests/tools/valgrind-mock`, which checks the test-command wiring but
+does not detect memory errors. Use a real Valgrind installation for memory
+analysis.
+
 ## Sanitizers and corpus tests
 
 The optional `ENABLE_SANITIZERS` setting instruments the C targets with
@@ -109,7 +127,7 @@ build it with:
 cmake -B build-asan \
   -DENABLE_SANITIZERS=ON \
   -DCMAKE_BUILD_TYPE=RelWithDebInfo
-cmake --build build-asan -j"$(nproc)"
+cmake --build build-asan
 ```
 
 Run the sanitizer corpus and language golden tests with:

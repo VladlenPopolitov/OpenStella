@@ -16,6 +16,8 @@ my $script_dir = File::Spec->rel2abs(dirname(__FILE__));
 my $binary = shift @ARGV || $ENV{TREFOR_BIN};
 my $golden_dir = shift @ARGV || $ENV{TREFOR_GOLDEN_DIR} ||
     File::Spec->catdir($script_dir, 'golden');
+my $use_valgrind = ($ENV{ENABLE_VALGRIND} || '') =~ /^(?:1|ON|TRUE)$/i;
+my $valgrind = $ENV{TREFOR_VALGRIND_EXECUTABLE} || '';
 
 if (@ARGV) {
     BAIL_OUT('Usage: run_golden.t [trefor-binary [golden-directory]]');
@@ -23,12 +25,19 @@ if (@ARGV) {
 if (!$binary) {
     BAIL_OUT('Pass the trefor binary or set TREFOR_BIN');
 }
+if ($use_valgrind && !$valgrind) {
+    BAIL_OUT('ENABLE_VALGRIND is set but TREFOR_VALGRIND_EXECUTABLE is missing');
+}
 
 $binary = File::Spec->rel2abs($binary);
 $golden_dir = File::Spec->rel2abs($golden_dir);
+$valgrind = File::Spec->rel2abs($valgrind) if $use_valgrind;
 
 if (!-x $binary) {
     BAIL_OUT("Trefor executable is missing or not executable: $binary");
+}
+if ($use_valgrind && !-x $valgrind) {
+    BAIL_OUT("Valgrind executable is missing or not executable: $valgrind");
 }
 if (!-d $golden_dir) {
     BAIL_OUT("Golden fixture directory does not exist: $golden_dir");
@@ -106,8 +115,12 @@ for my $input (@inputs) {
     my $original_dir = getcwd();
     my $run_ok = eval {
         chdir $golden_dir or die "Unable to enter $golden_dir: $!";
-        ($status, $stdout, $stderr) =
-            capture_command($binary, basename($input), $temporary_dir, '0');
+        my @command = $use_valgrind
+            ? ($valgrind, '--leak-check=full', '--show-leak-kinds=all',
+                '--track-origins=yes', '--error-exitcode=1')
+            : ();
+        push @command, $binary, basename($input), $temporary_dir, '0';
+        ($status, $stdout, $stderr) = capture_command(@command);
         1;
     };
     my $run_error = $@;
@@ -126,9 +139,14 @@ for my $input (@inputs) {
 
     my $has_sanitizer_diagnostic =
         $stderr =~ /AddressSanitizer|UndefinedBehaviorSanitizer|LeakSanitizer|runtime error:/i;
-    ok(!$has_sanitizer_diagnostic,
-        "$name: stderr has no sanitizer diagnostics")
-        or diag("Sanitizer diagnostic in stderr:\n$stderr");
+    my $has_valgrind_diagnostic = $use_valgrind && (
+        $stderr =~ /ERROR SUMMARY:\s*[1-9]\d*\s+errors?/i ||
+        $stderr =~ /definitely lost:\s*[1-9][\d,]*\s+bytes?/i ||
+        $stderr =~ /Invalid read|Invalid write|Conditional jump or move depends on uninitialised value/i
+    );
+    ok(!$has_sanitizer_diagnostic && !$has_valgrind_diagnostic,
+        "$name: stderr has no sanitizer or Valgrind diagnostics")
+        or diag("Memory diagnostic in stderr:\n$stderr");
 
     if (!-f $actual) {
         fail("$name: generated output exists");

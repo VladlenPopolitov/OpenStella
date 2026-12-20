@@ -3,7 +3,26 @@ cmake_minimum_required(VERSION 3.10)
 project(trefor C)
 
 option(ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(ENABLE_VALGRIND "Run tests under Valgrind (mutually exclusive with ENABLE_SANITIZERS)" OFF)
 option(BUILD_TREFOR_VARIANTS "Build trefor95 and treforifc variants" ON)
+
+if(ENABLE_VALGRIND)
+    if(ENABLE_SANITIZERS)
+        set(ENABLE_SANITIZERS OFF CACHE BOOL
+            "Enable AddressSanitizer and UndefinedBehaviorSanitizer" FORCE)
+        message(STATUS
+            "ENABLE_SANITIZERS is disabled because it is incompatible with ENABLE_VALGRIND")
+    endif()
+
+    find_program(VALGRIND_EXECUTABLE valgrind)
+    if(NOT VALGRIND_EXECUTABLE)
+        set(VALGRIND_EXECUTABLE
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/tools/valgrind-mock")
+        message(STATUS "Using valgrind-mock for infrastructure testing")
+    endif()
+
+    add_compile_options(-g -O0 -fno-omit-frame-pointer)
+endif()
 
 # The project predates C99.  Change this cache variable when the sources are
 # ready for a newer language level.
@@ -123,6 +142,16 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 else()
     set(TREFOR_ASAN_OPTIONS "detect_leaks=0:halt_on_error=0:print_stacktrace=1")
 endif()
+set(TREFOR_TEST_ENVIRONMENT
+    "ASAN_OPTIONS=${TREFOR_ASAN_OPTIONS}"
+    "UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=0"
+)
+if(ENABLE_VALGRIND)
+    list(APPEND TREFOR_TEST_ENVIRONMENT
+        "ENABLE_VALGRIND=ON"
+        "TREFOR_VALGRIND_EXECUTABLE=${VALGRIND_EXECUTABLE}"
+    )
+endif()
 
 file(GLOB TREFOR_CORPUS_FILES "${CMAKE_CURRENT_SOURCE_DIR}/tests/corpus/*.txt")
 set(TREFOR_TEST_TARGETS trefor)
@@ -163,13 +192,14 @@ foreach(corpus_file IN LISTS TREFOR_CORPUS_FILES)
                 "-DTREFOR_EXECUTABLE=$<TARGET_FILE:${test_target}>"
                 "-DINPUT_FILE=${test_name}.txt"
                 "-DWORKING_DIRECTORY=${test_work_dir}"
+                "-DENABLE_VALGRIND=${ENABLE_VALGRIND}"
+                "-DVALGRIND_EXECUTABLE=${VALGRIND_EXECUTABLE}"
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_corpus_case.cmake"
         )
         set_tests_properties("${test_prefix}_${test_name}" PROPERTIES
             WORKING_DIRECTORY "${test_work_dir}"
             TIMEOUT 30
-            ENVIRONMENT
-                "ASAN_OPTIONS=${TREFOR_ASAN_OPTIONS};UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=0"
+            ENVIRONMENT "${TREFOR_TEST_ENVIRONMENT}"
         )
     endforeach()
 endforeach()
@@ -183,7 +213,6 @@ foreach(test_target IN LISTS TREFOR_TEST_TARGETS)
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/golden"
     )
     set_tests_properties("${test_target}_golden" PROPERTIES
-        ENVIRONMENT
-            "ASAN_OPTIONS=${TREFOR_ASAN_OPTIONS};UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=0"
+        ENVIRONMENT "${TREFOR_TEST_ENVIRONMENT}"
     )
 endforeach()
