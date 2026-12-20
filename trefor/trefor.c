@@ -90,7 +90,7 @@ static int AppendPath(char *path,size_t size,const char *part)
 // function deletes "blank" symbols at end of string
 */
 void deleteBlank(char* str)
-{int i,l=strlen(str);
+{size_t i,l=strlen(str);
  char newstr[500];  newstr[0]=0;
 //delete whitespaces or newline characters at end
  for(i=l-1;(i>=0)&&isBlank(str[i]);i--){}
@@ -294,7 +294,7 @@ extern char **environ;
 
 int main(int argc,char **argv){
     Integer4 nodall,Ntrees,inbyte,iconcd;
-    unsigned Ttime,CPUtime,Btime;
+    unsigned Ttime,CPUtime;
     size_t output_dir_len,input_len,base_len;
     char DateTime[40];
 /* filename path '1'  */

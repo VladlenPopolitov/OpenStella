@@ -468,8 +468,8 @@ void pass1(int NewTree,unsigned *cardn);
 
 void pass1(int NewTree,unsigned *cardn){
 /*first passage */
-int lcard;
-int Cardn=0,Ndef,Ips,isamp,Ipk2;
+int lcard = 0;
+int Cardn=0,Ndef=NDEF0,Ips,isamp,Ipk2;
   List=1;Fort=0;Pascal=0; Incl00=0; /* Init */
   Diagn[34]=0;
   NewTree=0; /* Numsw=@Nsw; init in declaration */
@@ -509,8 +509,8 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
      /*4: Print Card to Listing */
      switch(Idiag){
       default : if(List && Lst==1)
-       fprintf(Include[LISTING]," %4d%c%s\n",Cardn,Mark,Card);
-       break;
+                    fprintf(Include[LISTING]," %4d%c%s\n",Cardn,Mark,Card);
+                break;
       case 1 :                           /* Information */
     fprintf(Include[LISTING]," %4d%c%s %s\n",Cardn,Mark,Card,Diagn);Idiag=0;break;
       case 2 :                           /* serious error */
@@ -633,7 +633,7 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
                 case 6 : OSrdr=_Symrdr;_Symrdr=_S_Blank; Alsrf=1;break;
                 case 7 : SQuote=_Symrdr;
                    Anls=8; goto Lab1000;  /*  Resume RDR, Return to 2008 */
-                case 8 : if( SQuote==_Symrdr ){
+                case 8 : if( (unsigned char)SQuote==_Symrdr ){
                           OSrdr=_S_Blank;
                           _Symrdr=_S_Blank; Sals=1; Alsrf=1;
 			 } break ;
@@ -679,7 +679,7 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
                       if( Ipw>3 )   /* --= IPW isprawit'  na -1 */
 			 for( i=3;i<Ipw;++i) Retrt[i]='0' ;
 
-		      for(i=0;i<6;++i) text[ltext+i]=Retrt[i]; ltext+=6;
+		      for(i=0;i<6;++i){ text[ltext+i]=Retrt[i];} ltext+=6;
                       CHK(ltext);
                       Alsprc=Ndef; Talfin[Ndef]=ltext;
                       ++Ndef;
@@ -1063,7 +1063,7 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
 		    Jp7=0; Found7=1; KP7=Palias[i];
 		    while( (Jp7<Lalias) && Found7 ) {
 		      Jp7=Jp7+1;
-		      Found7=ToUpper(text[Begnam+Jp7-1])==Nalias[KP7]; /* ? */
+		      Found7=ToUpper(text[Begnam+Jp7-1])==(unsigned char)Nalias[KP7]; /* ? */
                       ++KP7;
                     }
                }
@@ -1341,7 +1341,7 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
          }
           break;
          case 35: 
-          if (SQuote2== _Symrdr /* --=22 ? */ ) S=1 ;
+          if ((unsigned char)SQuote2== _Symrdr /* --=22 ? */ ) S=1 ;
            text[ltext]= _Symrdr ; ++ltext; CHK(ltext); break;
          case 36:
           SQuote2=_Symrdr; text[ltext]= _Symrdr ; ++ltext; CHK(ltext); break;

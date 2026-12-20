@@ -118,7 +118,7 @@ int LetterMin=2,LetterMax=8;
 #endif
 typedef struct {
   int code;
-  unsigned rc;
+  int rc;
   char Label[LABEL_LEN];
 } Exec ;
 
@@ -646,7 +646,7 @@ void DoExecution(){
       ", check your %s or increase MAXLOOPS const\n",RCFILENAME);
 }
 
-main(int argc,char **argv){
+int main(int argc,char **argv){
   treforReturnCode = 0;
   int i,j;
   size_t arglen,contentslen;
@@ -662,7 +662,7 @@ main(int argc,char **argv){
     while(environ[i]){
       if(strlen(environ[i])>5 &&
           (!memcmp(environ[i],"home=",5) || !memcmp(environ[i],"HOME=",5)))
-      {
+      { size_t j;
         for(j=5;*(environ[i]+j)!=0 && j<BUFFER_SIZE+4-sizeof(RCFILENAME);++j)
           buffer[j-5]=*(environ[i]+j);
         buffer[j-5]=0;
@@ -679,6 +679,7 @@ main(int argc,char **argv){
     }
 #endif
     if(in==NULL){
+      size_t i;
       for(i=0;i<rcpathsize;++i){
         if(strlen(rcpath[i])<BUFFER_SIZE-sizeof(RCFILENAME)){
           strcpy(buffer,rcpath[i]);

@@ -300,7 +300,7 @@ static Integer2 LoopSt[NDOMAX],Leave[NDOMAX],Pvardo[NDOMAX+1],
 static int OutLTret;
 
 /*	Clear remnant & output CARD */
-void static Putcard(void){
+static void Putcard(void){
   if( Posold>=Wpos )
     memset(Outcard+Wpos,' ',Posold-Wpos+1);
   Posold=Wpos-1;
@@ -601,8 +601,8 @@ Lab2003:; Pathal=Pathal+1;
 
      } else {
         /*lab: output Labs(Ssptr)+Numtxt+1 */
-       int Ilab;
-       Ilab=0; Remlab=Labs[Ssptr]+Numtxt+1;
+       int Ilab = 0;
+       Remlab=Labs[Ssptr]+Numtxt+1;
        while( Ilab < 5 ){
          Ilab=Ilab+1;Sw=Remlab/10000;
          Remlab=(Remlab%10000)*10;Sw=Sw+'0';
@@ -850,7 +850,7 @@ Lab2003:; Pathal=Pathal+1;
 			 Ssptr=Ssptr-1; break;
 	   case 17: /*F: P17: output ;(TEXT[16]) */
             Jprog=14; CallOutLT(19);
-            if(Fort) Numtxt=16;break;/*here 16 is a dummy to clear Outcard(1:6)*/
+            if(Fort){ Numtxt=16;} break;/*here 16 is a dummy to clear Outcard(1:6)*/
 	   case 18: /*18: output [12],LAB2,[16] */
             Jprog=15; CallOutLT(20); Waitbr=0;if(Fort) Plst[33]=9; break;
 	   case 19: /*K: P19: output LAB1,[17] */
