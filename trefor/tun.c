@@ -88,7 +88,7 @@ int  Refsw[NSW]={
 	'q','Q','r','R','s','S','t','T',
 	'u','U','v','V','w','W','x','X',
 	'y','Y','z','Z'};
-  char Digits[10]={'1','2','3','4','5','6','7','8','9','0'};
+  unsigned char Digits[10]={'1','2','3','4','5','6','7','8','9','0'};
   int Cpoint, Point;
   char Array1[40];
   static char Array2[40];
@@ -106,9 +106,9 @@ int  Refsw[NSW]={
     }
   }
 
-  main(){
+  int main(){
   FILE *pass1,*pass2,*chargen;
-	int i,total_length,word_length;
+	size_t i,total_length,word_length;
     int typenum1,typenum2,typenum3;
     char Array3[40];
 	if(NSW>SWMAX){
@@ -301,7 +301,7 @@ for(i=0;i<SWMAX;++i)
   ((i!=SWMAX-1)?",":"};"),((i+1)%15?"":"\n"));
 fprintf(pass1,"static Integer2 Order[%d]={\n",SWMAX);
 for(i=0;i<SWMAX;++i)
- fprintf(pass1,"%3d%s%s",(i<NSW)?i+1:NSW,
+ fprintf(pass1,"%3d%s%s",(i<NSW)?(int)(i+1):NSW,
   ((i!=SWMAX-1)?",":"};"),((i+1)%15?"":"\n"));
 
 	/*write: Pslsl(), Tslsl() */
@@ -335,7 +335,7 @@ for(i=0;i<SWMAX;++i)
   pass1=NULL;
   pass2=NULL;
   { char *type;
-    int len;
+    size_t len;
   fprintf(chargen,"#ifndef Character\n#define Character char\n#endif\n");
   fprintf(chargen,"#ifndef Integer4\n#define Integer4 ");
   if(sizeof(int)==4){

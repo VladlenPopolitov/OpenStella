@@ -21,14 +21,15 @@
 #define __TUN__
 
 #if !defined(max) && !defined(NOMAX)
-extern max(int,int);
+extern int max(int,int);
 #endif
 
 
  /*  Variables for Tree of program */
  /*C: variables for WTR */
- static char  Savcar[15]={"               "}, Symcon={_S_CONTINUATION};
-static Integer2 /*I34,/* Lnold,--=C */ Wcl,Icont=1;
+ /* Savcar[16] 16 bytes include trailing \0 char */
+ static char  Savcar[16]={"               "}, Symcon={_S_CONTINUATION};
+static Integer2 /*I34, */ /* Lnold,--=C */ Wcl,Icont=1;
 /*static Integer4 Wln; --=C */
 static Integer2 WP,Plst[66]={0,
            1,  0, 0,  3, 3,  2, 2, 10, 11, 12, 17, 13, 0,
@@ -102,36 +103,36 @@ static Integer2  CLASS[256]={
    1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,
    1,   1,   1,   1};
 #endif
-static char /*WDIA[]={"C  TRF000  Syntactical or Alias error  "},  /*  %344324 */
+static char /*WDIA[]={"C  TRF000  Syntactical or Alias error  "}, */ /*  %344324 */
     Fortio[]={"C-->Fortran section begins....         "},  /*  %3443A */
-    Trefio[]={"C-->Trefor  section begins....         "},  /*  %3443A */
-    Pascio[]={"(*  Pascal  section begins....       *)"}; /*  %3443A */
+    Trefio[]={"C-->Trefor  section begins....         "};  /*  %3443A */
+    /* Pascio[]={"(*  Pascal  section begins....       *)"}; */ /*  %3443A */
  /*B: variable for SYNT */
 /*   NIZE SIMVOLOM ; OBO3NA4EN SPECKOD @KO (KONEC OPERATORA): */
  Integer2 Ioutlt,Jprog,Out[23][6]={  /*  TXTS */
-  16, 1, 0, 0, 0, 0,                /*   1:  IF(.NOT.( */
-  16,-1,15, 0, 0, 0,                /*   2:  DO */
-   2,-1, 0, 0, 0, 0,                /*  3:  .GT. */
-  14,-1, 0, 0, 0, 0,  /*  14a        -- 4:  .LT. */
-  16,-3,17, 0, 0, 0,  /*  10a,18a    -- 5:  .GE. */
-  12,-1,16, 0, 0, 0,                /*  6:  .LE. */
-  16,-1, 0, 0, 0, 0,  /*   8a        -- 7:  .NE. */
-  17,-2,17, 0, 0, 0,                /*  8:  .EQ. */
-  14,-2,16,-1,17, 0,                /*  9:  .AND. */
-  14,-1,16,-2,17, 0,  /*  10         -- 10:  .OR. */
-  18,-1, 0, 0, 0, 0,                /*  11:  .NOT. */
-  19, 0, 0, 0, 0, 0,  /*  13a        -- 12:  ))GOTO */
-  -1,20, 0, 0, 0, 0,                /*  13:  :CONTINUE */
-  16,-1,17, 0, 0, 0,                /*  14:  ;GOTO */
-  16, 0, 0, 0, 0, 0,  /*  15         -- 15:  :IF(.NOT.( */
-  12,-2,16, 0, 0, 0,                /*  16:  ; */
-  -1,17, 0, 0, 0, 0,                /*  17:  :CONTINUE; */
-  14,-1,16, 0, 0, 0,                /*  18:  GOTO */
-  16,-2,17, 0, 0, 0,                /*  19:  GOTO( */
-  12,-1,16,-2,17, 0,  /*  20         -- 20:  , */
-  16,-3,13, 0, 0, 0,                /*  21:  ), */
-  12,-1, 0, 0, 0, 0,                /*  22:  : */
-   0, 0, 0, 0, 0, 0};               /*  23    THIS LINE CANNOT BE USED */
+  {16, 1, 0, 0, 0, 0},                /*   1:  IF(.NOT.( */
+  {16,-1,15, 0, 0, 0},                /*   2:  DO */
+  { 2,-1, 0, 0, 0, 0},                /*  3:  .GT. */
+  {14,-1, 0, 0, 0, 0},  /*  14a        -- 4:  .LT. */
+  {16,-3,17, 0, 0, 0},  /*  10a,18a    -- 5:  .GE. */
+  {12,-1,16, 0, 0, 0},                /*  6:  .LE. */
+  {16,-1, 0, 0, 0, 0},  /*   8a        -- 7:  .NE. */
+  {17,-2,17, 0, 0, 0},                /*  8:  .EQ. */
+  {14,-2,16,-1,17, 0},                /*  9:  .AND. */
+  {14,-1,16,-2,17, 0},  /*  10         -- 10:  .OR. */
+  {18,-1, 0, 0, 0, 0},                /*  11:  .NOT. */
+  {19, 0, 0, 0, 0, 0},  /*  13a        -- 12:  ))GOTO */
+  {-1,20, 0, 0, 0, 0},                /*  13:  :CONTINUE */
+  {16,-1,17, 0, 0, 0},                /*  14:  ;GOTO */
+  {16, 0, 0, 0, 0, 0},  /*  15         -- 15:  :IF(.NOT.( */
+  {12,-2,16, 0, 0, 0},                /*  16:  ; */
+  {-1,17, 0, 0, 0, 0},                /*  17:  :CONTINUE; */
+  {14,-1,16, 0, 0, 0},                /*  18:  GOTO */
+  {16,-2,17, 0, 0, 0},                /*  19:  GOTO( */
+  {12,-1,16,-2,17, 0},  /*  20         -- 20:  , */
+  {16,-3,13, 0, 0, 0},                /*  21:  ), */
+  {12,-1, 0, 0, 0, 0},                /*  22:  : */
+  { 0, 0, 0, 0, 0, 0}};               /*  23    THIS LINE CANNOT BE USED */
 /*static Integer2 Crko; --=C */
 /*static char lcrko[2];
  Equivalence (Crko,Lcrko);*/
@@ -248,7 +249,7 @@ static char /*WDIA[]={"C  TRF000  Syntactical or Alias error  "},  /*  %344324 *
 static Integer2 Blab,Numtxt=0;
 static Integer2 ITXT,CTXT;        /*   %33142 */
  static char Foundo;
- static ALL[3]={'A','L','L'},VARLV[LC];              /*   %3344B */
+ static int ALL[3]={'A','L','L'},VARLV[LC];              /*   %3344B */
 static Integer2 LoopSt[NDOMAX],Leave[NDOMAX],Pvardo[NDOMAX+1],
 	   Iter[NDOMAX],State[STATESTACKMAX],Labs[STATESTACKMAX],
 	   Ssptr,Sloop,Cvardo;
@@ -296,7 +297,7 @@ static Integer2 LoopSt[NDOMAX],Leave[NDOMAX],Pvardo[NDOMAX+1],
 
 #define CallOutLT(lab) OutLTret=lab; goto OutLT ; LabOutLT##lab: ;
 #define Case(lab)      case lab : goto LabOutLT##lab ;
-static OutLTret;
+static int OutLTret;
 
 /*	Clear remnant & output CARD */
 void static Putcard(void){

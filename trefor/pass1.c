@@ -13,7 +13,7 @@
 #define __TUN__
 
 #if !defined(max) && !defined(NOMAX)
-extern max(int,int);
+extern int max(int,int);
 #endif
 
  void Dtcdia(unsigned char *Diagn,int Ntext,int Param,int *Idiag,int *Retcod);
@@ -54,7 +54,7 @@ static int Incl00=0;
 static char FileName[LC],              /* Buffer for filename */
      Fblank[7]={"      "};
 /* --= Make ifdef here !!! */
-static char DefType[10]="inc      ";
+/* static char DefType[10]="inc      "; */
 static Integer2 Oldlst[MAXLEVEL+1],Lsts;  /* statck for print mode */
 static char Lstyes='S',Lstno='N';       /* print start , print stop */
 static char List=0,Fort=0,Pascal=0,Oldlis[MAXLEVEL+1],Lists;
@@ -250,7 +250,7 @@ static unsigned char Diagn2[35];
 	   Lroot,Pos,Alsrf;
  static Integer4  Ltxdef,Ltextd;   /* Position of Alias definition beginning */
 /* @Character Posald(4); Equivalence (Posald(1),Ltextd); */
-/* static Integer2 Cl3; /*Equivalence (cl3(1),c3); */
+/* static Integer2 Cl3; */ /*Equivalence (cl3(1),c3); */
 static char  Root[LC],Droot[]="Z00000",
             SQuote,SQuote2,OSrdr;   /*  -- " , Old Symbol RDR*/
 static char Defr=0;         /* Deflist root is used ? */
@@ -505,7 +505,7 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
       Lab1002: Irdr++;  /* Resume ANLS */
      }
      Card[lcard-1]=0;    /*  delete Carriage Return */
-     /* --lcard;            /*  --=2 add in Beta-trefor ??? Why */
+     /* --lcard;  */          /*  --=2 add in Beta-trefor ??? Why */
      /*4: Print Card to Listing */
      switch(Idiag){
       default : if(List && Lst==1)
@@ -1116,7 +1116,7 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
 
 
            } else {
-          /*UPalias: go backward and capitalize alias name *>; /* --? */
+          /*UPalias: go backward and capitalize alias name *>; */ /* --? */
             { Integer i;
                  for(i=Lalias1;i<ltext;++i) text[i]=ToUpper(text[i]);
             }
@@ -1403,7 +1403,7 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
 
   ){
    /*4: Add to Glind next symbol of Header for Q2331 invariant */
- Down(); Lab2331:;
+ Down(); /* Lab2331:; */
  }
      if( !Erhead ) {
     /*5: Obtain in Areq number of Line with Request  */
@@ -1465,7 +1465,7 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
 
  while ( !Erhead && Card[Enhead+1]!=_Colon /*3: Glind is not completed */ ) {
    /*4: RAS6IRIT@ Glind PRI INVARIANTNOM Q2336 */
- Down(); Lab2336:;
+ Down(); /* Lab2336:; */
  }
  if( !Erhead ) {
    /*5: ESLI OPREDELJWQIY GLOB.INDEKS UKA3YVAET HA RA3RABOTANNYY U3EL ,

@@ -72,14 +72,14 @@ EXTERN  Integer2 (*Alpred), /* alias predecessor */
 	   Alsprc,              /* current alias predecessor */
 	   Calias,              /* current free position in ALIAS NAMES */
        (*Palias);  /* pointer to beginning of i-th alias name */
-/* _Integer  Nc1st,  /* first call of procedure */
-/*           Nextc,  /* next call of procedure */
-/*           Retlab; /* buffer for return labels */
+/* _Integer  Nc1st,*/  /* first call of procedure */
+/*           Nextc,*/  /* next call of procedure */
+/*           Retlab;*/ /* buffer for return labels */
 EXTERN  Integer2 (*Nc1st),(*Nextc),(*Retlab);
 EXTERN  Integer  (*Atext);       /* Addresses of Node texts */
-/*Integer Talbeg,               /* pointer to beginning of i-th alias def. in TEXT */
-/*        Talfin;               /* pointer to next position after end */
-/*                              /*  i-th alias def. in TEXT */
+/*Integer Talbeg,*/               /* pointer to beginning of i-th alias def. in TEXT */
+/*        Talfin;*/               /* pointer to next position after end */
+                                /*  i-th alias def. in TEXT */
 EXTERN  Integer      (*Talbeg),(*Talfin);
 
 #else
@@ -96,14 +96,14 @@ EXTERN  Integer2 ___far Alpred[NDEFMAX],               /* alias predecessor */
 	   Alsprc,              /* current alias predecessor */
 	   Calias,              /* current free position in ALIAS NAMES */
 	   Palias[NDEFMAX+1];            /* pointer to beginning of i-th alias name */
-/* _Integer  Nc1st,  /* first call of procedure */
-/*           Nextc,  /* next call of procedure */
-/*           Retlab; /* buffer for return labels */
+/* _Integer  Nc1st, */ /* first call of procedure */
+/*           Nextc, */ /* next call of procedure */
+/*           Retlab; */ /* buffer for return labels */
 EXTERN  Integer2 Nc1st[PROCMAX],Nextc[CALLMAX],Retlab[CALLMAX];
 EXTERN  Integer ___far Atext[NODEMAX];       /* Addresses of Node texts */
-/*Integer Talbeg,               /* pointer to beginning of i-th alias def. in TEXT */
-/*        Talfin;               /* pointer to next position after end */
-/*                              /*  i-th alias def. in TEXT */
+/*Integer Talbeg, */              /* pointer to beginning of i-th alias def. in TEXT */
+/*        Talfin; */              /* pointer to next position after end */
+/*                */              /*  i-th alias def. in TEXT */
 EXTERN  Integer      Talbeg[NDEFMAX],Talfin[NDEFMAX];
 #endif
 
