@@ -41,6 +41,9 @@ set(GENERATED_HEADERS
 )
 
 add_executable(tun tun.c)
+if(ENABLE_SANITIZERS)
+    target_compile_options(tun PRIVATE -fno-sanitize-recover=undefined)
+endif()
 
 add_custom_command(
     OUTPUT ${GENERATED_HEADERS}
