@@ -47,10 +47,15 @@ endif()
 
 add_custom_command(
     OUTPUT ${GENERATED_HEADERS}
-    COMMAND tun
+    COMMAND "${CMAKE_COMMAND}"
+        "-DTUN_EXECUTABLE=$<TARGET_FILE:tun>"
+        "-DTUN_WORKING_DIRECTORY=${CMAKE_CURRENT_BINARY_DIR}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/run_tun.cmake"
     DEPENDS tun trfgen.h trfcode.h
+        "${CMAKE_CURRENT_SOURCE_DIR}/run_tun.cmake"
     WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
     COMMENT "Generating trefor configuration headers"
+    VERBATIM
 )
 
 add_custom_target(conf DEPENDS ${GENERATED_HEADERS})
