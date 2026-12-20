@@ -3,6 +3,7 @@ cmake_minimum_required(VERSION 3.10)
 project(trefor C)
 
 option(ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(BUILD_TREFOR_VARIANTS "Build trefor95 and treforifc variants" ON)
 
 # The project predates C99.  Change this cache variable when the sources are
 # ready for a newer language level.
@@ -79,35 +80,40 @@ add_executable(trefor
     $<TARGET_OBJECTS:dtcdia>
 )
 
-add_library(trefor95_core OBJECT trefor_95.c)
-add_library(pass2_95 OBJECT pass2_95.c)
+if(BUILD_TREFOR_VARIANTS)
+ add_library(trefor95_core OBJECT trefor_95.c)
+ add_library(pass2_95 OBJECT pass2_95.c)
 
-foreach(tgt trefor95_core pass2_95)
-    add_dependencies(${tgt} conf)
-endforeach()
+ foreach(tgt trefor95_core pass2_95)
+     add_dependencies(${tgt} conf)
+ endforeach()
 
-add_executable(trefor95
-    $<TARGET_OBJECTS:trefor95_core>
-    $<TARGET_OBJECTS:pass1>
-    $<TARGET_OBJECTS:pass2_95>
-    $<TARGET_OBJECTS:dtcdia>
-)
+ add_executable(trefor95
+     $<TARGET_OBJECTS:trefor95_core>
+     $<TARGET_OBJECTS:pass1>
+     $<TARGET_OBJECTS:pass2_95>
+     $<TARGET_OBJECTS:dtcdia>
+ )
 
-add_library(pass2ifc OBJECT pass2_95.c)
-add_dependencies(pass2ifc conf)
-target_compile_options(pass2ifc PRIVATE -include trfgenifc.h)
+ add_library(pass2ifc OBJECT pass2_95.c)
+ add_dependencies(pass2ifc conf)
+ target_compile_options(pass2ifc PRIVATE -include trfgenifc.h)
 
-add_executable(treforifc
-    $<TARGET_OBJECTS:trefor95_core>
-    $<TARGET_OBJECTS:pass1>
-    $<TARGET_OBJECTS:pass2ifc>
-    $<TARGET_OBJECTS:dtcdia>
-)
+ add_executable(treforifc
+     $<TARGET_OBJECTS:trefor95_core>
+     $<TARGET_OBJECTS:pass1>
+     $<TARGET_OBJECTS:pass2ifc>
+     $<TARGET_OBJECTS:dtcdia>
+ )
 
-add_custom_target(all95 DEPENDS trf trefor95)
-add_custom_target(allifc DEPENDS trf treforifc)
+ add_custom_target(all95 DEPENDS trf trefor95)
+ add_custom_target(allifc DEPENDS trf treforifc)
+endif()
 
-install(TARGETS trf trefor trefor95 treforifc RUNTIME DESTINATION bin)
+install(TARGETS trf trefor RUNTIME DESTINATION bin)
+if(BUILD_TREFOR_VARIANTS)
+ install(TARGETS trefor95 treforifc RUNTIME DESTINATION bin)
+endif()
 
 enable_testing()
 find_package(Perl REQUIRED)
@@ -119,50 +125,65 @@ else()
 endif()
 
 file(GLOB TREFOR_CORPUS_FILES "${CMAKE_CURRENT_SOURCE_DIR}/tests/corpus/*.txt")
+set(TREFOR_TEST_TARGETS trefor)
+if(BUILD_TREFOR_VARIANTS)
+    list(APPEND TREFOR_TEST_TARGETS trefor95 treforifc)
+endif()
+
 foreach(corpus_file IN LISTS TREFOR_CORPUS_FILES)
     get_filename_component(test_name "${corpus_file}" NAME_WE)
-    set(test_work_dir "${CMAKE_CURRENT_BINARY_DIR}/corpus-tests/${test_name}")
-    file(MAKE_DIRECTORY "${test_work_dir}")
-    configure_file(
-        "${corpus_file}"
-        "${test_work_dir}/${test_name}.txt"
-        COPYONLY
-    )
     file(GLOB corpus_include_files
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/corpus/${test_name}_inc_*.inc"
     )
-    foreach(include_file IN LISTS corpus_include_files)
-        get_filename_component(include_name "${include_file}" NAME)
+    foreach(test_target IN LISTS TREFOR_TEST_TARGETS)
+        if(test_target STREQUAL "trefor")
+            set(test_prefix "corpus")
+        else()
+            set(test_prefix "corpus_${test_target}")
+        endif()
+        set(test_work_dir
+            "${CMAKE_CURRENT_BINARY_DIR}/corpus-tests/${test_target}/${test_name}")
+        file(MAKE_DIRECTORY "${test_work_dir}")
         configure_file(
-            "${include_file}"
-            "${test_work_dir}/${include_name}"
+            "${corpus_file}"
+            "${test_work_dir}/${test_name}.txt"
             COPYONLY
         )
+        foreach(include_file IN LISTS corpus_include_files)
+            get_filename_component(include_name "${include_file}" NAME)
+            configure_file(
+                "${include_file}"
+                "${test_work_dir}/${include_name}"
+                COPYONLY
+            )
+        endforeach()
+        add_test(
+            NAME "${test_prefix}_${test_name}"
+            COMMAND "${CMAKE_COMMAND}"
+                "-DTREFOR_EXECUTABLE=$<TARGET_FILE:${test_target}>"
+                "-DINPUT_FILE=${test_name}.txt"
+                "-DWORKING_DIRECTORY=${test_work_dir}"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_corpus_case.cmake"
+        )
+        set_tests_properties("${test_prefix}_${test_name}" PROPERTIES
+            WORKING_DIRECTORY "${test_work_dir}"
+            TIMEOUT 30
+            ENVIRONMENT
+                "ASAN_OPTIONS=${TREFOR_ASAN_OPTIONS};UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=0"
+        )
     endforeach()
+endforeach()
+
+foreach(test_target IN LISTS TREFOR_TEST_TARGETS)
     add_test(
-        NAME "corpus_${test_name}"
-        COMMAND "${CMAKE_COMMAND}"
-            "-DTREFOR_EXECUTABLE=$<TARGET_FILE:trefor>"
-            "-DINPUT_FILE=${test_name}.txt"
-            "-DWORKING_DIRECTORY=${test_work_dir}"
-            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_corpus_case.cmake"
+        NAME "${test_target}_golden"
+        COMMAND "${PERL_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_golden.t"
+            "$<TARGET_FILE:${test_target}>"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/golden"
     )
-    set_tests_properties("corpus_${test_name}" PROPERTIES
-        WORKING_DIRECTORY "${test_work_dir}"
-        TIMEOUT 30
+    set_tests_properties("${test_target}_golden" PROPERTIES
         ENVIRONMENT
             "ASAN_OPTIONS=${TREFOR_ASAN_OPTIONS};UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=0"
     )
 endforeach()
-
-add_test(
-    NAME trefor_golden
-    COMMAND "${PERL_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_golden.t"
-        "$<TARGET_FILE:trefor>"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tests/golden"
-)
-set_tests_properties(trefor_golden PROPERTIES
-    ENVIRONMENT
-        "ASAN_OPTIONS=${TREFOR_ASAN_OPTIONS};UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=0"
-)

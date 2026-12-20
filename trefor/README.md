@@ -32,6 +32,14 @@ The default build produces:
 - `trefor95`
 - `treforifc`
 
+The `BUILD_TREFOR_VARIANTS` option controls the `trefor95` and `treforifc`
+targets. It defaults to `ON`, preserving the full default build. Set it to
+`OFF` to build only `trf` and `trefor`:
+
+```sh
+cmake -S . -B build -DBUILD_TREFOR_VARIANTS=OFF
+```
+
 You can also build only the legacy target groups:
 
 ```sh
@@ -110,9 +118,10 @@ Run the sanitizer corpus and language golden tests with:
 ctest --test-dir build-asan --output-on-failure
 ```
 
-CTest registers one test for each file in `tests/corpus/`, plus the Perl
-golden suite. Corpus inputs and generated outputs are
-isolated in the build tree. Sanitizer diagnostics and abnormal process
+With `BUILD_TREFOR_VARIANTS=ON`, CTest runs the corpus and Perl golden suite
+against `trefor`, `trefor95`, and `treforifc`. With it `OFF`, tests run against
+`trefor` only. Corpus inputs and generated outputs are isolated in separate
+build-tree directories for each executable. Sanitizer diagnostics and abnormal process
 termination fail the corresponding corpus test; normal Trefor syntax-error
 return codes are allowed for intentionally malformed corpus files. The tests
 set the following diagnostic options automatically:
