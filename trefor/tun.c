@@ -94,9 +94,23 @@ int  Refsw[NSW]={
   static char Array2[40];
   main(){
   FILE *pass1,*pass2,*chargen;
-	int i;
+	int i,total_length,word_length;
     int typenum1,typenum2,typenum3;
     char Array3[40];
+	if(NSW>SWMAX){
+	 fprintf(stderr,"Number of service words exceeds SWMAX\n");
+	 return 1;
+	}
+	total_length=0;
+	for(i=0;i<NSW;++i){
+	 word_length=strlen(Sword[i]);
+	 if(word_length>LENMAX ||
+	    total_length>SWMAX*LENMAX-word_length){
+	  fprintf(stderr,"Service word table exceeds configured bounds\n");
+	  return 1;
+	 }
+	 total_length+=word_length;
+	}
     pass1=fopen("pass1dep.h","w");
     pass2=fopen("pass2dep.h","w");
     chargen=fopen("chargen.h","w");

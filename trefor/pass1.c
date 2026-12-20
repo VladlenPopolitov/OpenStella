@@ -82,7 +82,7 @@ static int Nwords=0,Enter;
 static int Jcase=0;         /* counter for case or select */
 static Integer ltext,Begnam,Num,Lcase[NCASEMAX],Lalias1;
 static Integer2 lslsl,C1,C2,Cc,Cnode,Lnodes;
-static char Slsl[LENMAX];
+static char Slsl[LENMAX+1];
 static Integer2 Ncase[NCASEMAX],NCOMEN=0;
 static Integer2 S,P,Sclass,Sinit;
 static  Integer2 PP[360]={
@@ -343,7 +343,7 @@ static void ReadProfileWord(int  *j ) {
   lslsl=0;
   while( (*card!=' ' && *card!='\t' && *card!=0 &&*card!='\n')
     && lslsl< LENMAX ){
-    Slsl[lslsl]=ToUpper(*card);
+    Slsl[lslsl+1]=ToUpper(*card);
     ++lslsl;
     ++card;
   }
@@ -367,9 +367,21 @@ static void ReadProfile(void){
 
             /*3: Select Synonym stripped Word from Card */
             ReadProfileWord(&j);
+	    if(i+1 >= (int)(sizeof(Order)/sizeof(Order[0])) ||
+	       i+2 >= (int)(sizeof(Pslsl)/sizeof(Pslsl[0])) ||
+	       Pslsl[i]<=0 ||
+	       (size_t)(Pslsl[i]-1)>sizeof(Tslsl) ||
+	       (size_t)lslsl>sizeof(Tslsl)-(size_t)(Pslsl[i]-1)) {
+	      fprintf(stderr,"Profile synonym table is full or too long\n");
+	      fprintf(Include[LISTING],
+	          "Profile synonym table is full or too long\n");
+	      Retcod=3;
+	      fclose(profile);
+	      return;
+	    }
 	    ++i; /* Define SYNONYM for LP7-th TREFOR service word */
 	    Pslsl[i+1]=Pslsl[i]+lslsl; Order[i]=Lp7;
-        memcpy(&Tslsl[Pslsl[i]-1],Slsl,lslsl);
+        memcpy(&Tslsl[Pslsl[i]-1],Slsl+1,lslsl);
             fprintf(Include[LISTING],"%s\n",Card);
             continue;
          }
@@ -384,6 +396,7 @@ static void ReadProfile(void){
 }
 
 static int Llind;
+static int LindOverflow,RootOverflow;
 
 static  void Down(void){
  int IPS;
@@ -408,7 +421,12 @@ static  void Down(void){
      /*2: Perform program number P */
   switch( P ) {
         case 1 : Llind=1; Cind[Llind]=Cl2 ; break ;
-        case 2 :Llind=Llind+1; Cind[Llind]=Cl2 ; break;
+        case 2 :
+          if(Llind>=LC-1) {
+            Dtcdia(Diagn,1,Zero,&Idiag,&Retcod);
+            Erhead=1;Llind=0;return;
+          }
+          Llind=Llind+1; Cind[Llind]=Cl2 ; break;
         case 3 :Enhead=Enhead-1;break;
         case 4 :Sinit=2;break;
 	case 5 :Sinit=1;break;
@@ -456,6 +474,7 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
   Diagn[34]=0;
   NewTree=0; /* Numsw=@Nsw; init in declaration */
   /* read profile */
+  LindOverflow=0;RootOverflow=0;
   ReadProfile();
   Rdr=1;Anls=1;
   goto Lab2000;
@@ -675,7 +694,14 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
                     Lroot=5;/* --= or 6 ? */
                     Alpred[Ndef]=Alsprc; Alsprc=Ndef; Defr=1;
                     Anls=8; goto Lab1000;
-                case 12 : ++Lroot; Root[Lroot]=_Symrdr;break;
+                case 12 :
+                  if(Lroot>=LC-1) {
+                    if(!RootOverflow)
+                      Dtcdia(Diagn,1,Zero,&Idiag,&Retcod);
+                    RootOverflow=1;
+                    break;
+                  }
+                  ++Lroot; Root[Lroot]=_Symrdr;break;
                 case 13 : Palias[Ndef+1]=Calias; Talbeg[Ndef]=ltext;
                       /*Defl: Generate next IDENTIFIER from _Deflist, Define
                               TALFIN(ndef) */
@@ -1305,7 +1331,14 @@ int Cardn=0,Ndef,Ips,isamp,Ipk2;
     }
           break;
          case 34:
-         Lind[Clind]=ToUpper(SR); Clind=Clind+1; Llind=Llind+1;
+         if(!LindOverflow) {
+           if(Clind>=LINDMAX || Llind>=LC-1) {
+             Dtcdia(Diagn,1,Zero,&Idiag,&Retcod);
+             LindOverflow=1;
+           } else {
+             Lind[Clind]=ToUpper(SR); Clind=Clind+1; Llind=Llind+1;
+           }
+         }
           break;
          case 35: 
           if (SQuote2== _Symrdr /* --=22 ? */ ) S=1 ;

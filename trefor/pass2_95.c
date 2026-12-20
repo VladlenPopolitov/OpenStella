@@ -377,10 +377,16 @@ void pass2_95(){
    /*1: VYDAT@ DIAGNOSTIKU, ISPOL@3UJ(LIND I Headln)(Cason) */
  /*  INT Ilind,Reqln; LOG Slind(@EqByte):=:Ilind.  CM %3A */
  Reqln=Headln[Cason]; Nlind=Plind[Cason]; Nind=0;
- while( Nlind+Nind<Plind[Cason+1] && Nind<LC ) {
+ while( Nlind+Nind<Plind[Cason+1] && Nind<LC-1 ) {
     Ilind=Lind[Nlind+Nind];
     Nind=Nind+1;
     Lindt[Nind]=Ilind;
+ }
+ if(Nlind+Nind<Plind[Cason+1]) {
+    fprintf(stderr," Local index exceeds maximum length %d\n",LC-1);
+    fprintf(Include[LISTING],
+        " Local index exceeds maximum length %d\n",LC-1);
+    Retcod=3;
  }
  fprintf(stderr," No design for the NODE requested in"
     " line:%4d Node number:%3d  with local index: ",Reqln,Cason);

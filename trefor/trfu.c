@@ -370,8 +370,9 @@ void ProcessLetter(char *buffer){
       }
       if(flag){
         iend=i;
-        for(i=ibeg;i<iend && (i-ibeg)<RULE_LEN;++i)
-          (Letters[LetterMax].Rule)[i-ibeg]=buffer[i];
+        if((size_t)(iend-ibeg)>=sizeof(Letters[LetterMax].Rule))
+          SayAndExit(1,"LETTER rule exceeds 31 characters");
+        memcpy(Letters[LetterMax].Rule,buffer+ibeg,(size_t)(iend-ibeg));
         (Letters[LetterMax].Rule)[i-ibeg]=0;
         Letters[LetterMax].Letter=buffer[0];
       }
@@ -440,6 +441,8 @@ void ProcessRC(FILE *in,char *buffer){
         pnt=SkipSpace(pnt+len);
         if(*pnt=='='){
           pnt=SkipSpace(pnt+1);
+          if(strlen(pnt)>=sizeof(Actions[i].command))
+            SayAndExit(1,"Configuration command exceeds 127 characters");
           strcpy(Actions[i].command,pnt);
           flag=1;
         }
@@ -646,6 +649,7 @@ void DoExecution(){
 main(int argc,char **argv){
   treforReturnCode = 0;
   int i,j;
+  size_t arglen,contentslen;
   char buffer[BUFFER_SIZE];
   FILE *in;
   if(argc<2)
@@ -712,14 +716,28 @@ main(int argc,char **argv){
   (Letters[1].Contents)[0]=0;
   for(;i<argc;++i){
     if(IsOptChar(argv[i][0])){
+      arglen=strlen(argv[i]);
       if(j){
+        contentslen=strlen(Letters[1].Contents);
+        if(arglen>=sizeof(Letters[1].Contents)-contentslen-1){
+          fprintf(stderr,"Compiler options exceed 127 characters\n");
+          return 1;
+        }
         strcat(Letters[1].Contents," ");
         strcat(Letters[1].Contents,argv[i]);
       } else {
+        if(arglen>=sizeof(Letters[1].Contents)){
+          fprintf(stderr,"Compiler option exceeds 127 characters\n");
+          return 1;
+        }
         strcpy(Letters[1].Contents,argv[i]);
         j=1;
       }
     } else {
+      if(strlen(argv[i])>=sizeof(Letters[0].Contents)){
+        fprintf(stderr,"Filename exceeds 127 characters\n");
+        return 1;
+      }
       strcpy(Letters[0].Contents,argv[i]);
       PrepareLetter();
       DoExecution();

@@ -2,18 +2,18 @@
 
 ## Scope and impact
 
-This review covers fixed-size buffers and table/stack indexing in the Trefor
-preprocessor C sources and headers. The confirmed issues are reachable through
-crafted `.trf` inputs and produce out-of-bounds reads/writes or invalid memory
-operations. Affected programs can crash or corrupt memory while processing
-untrusted input. No code-execution impact has been demonstrated.
+This review records the initial audit of fixed-size buffers and table/stack
+indexing in the Trefor sources. The confirmed issues were reachable through
+crafted `.trf` inputs and produced out-of-bounds reads/writes or invalid memory
+operations. The original findings below are historical; fixes have since been
+applied and verified. No code-execution impact was demonstrated.
 
 The full buffer inventory, boundary-test matrix, and representative sanitizer
 traces are in [tests/BUFFER_AUDIT.md](tests/BUFFER_AUDIT.md). The findings below
-are grouped by distinct failing code paths; tests intentionally retain
-reproducers until fixes are made.
+are grouped by distinct failing code paths. Regression inputs remain in the
+test corpus and pass with the current sanitizer build.
 
-## Confirmed findings
+## Confirmed findings from the initial audit
 
 | # | Severity | Location | Finding | Evidence |
 |---|---|---|---|---|
@@ -31,20 +31,20 @@ reproducers until fixes are made.
 | 12 | HIGH | `pass1.c:641` | Procedure count can index beyond the 32-entry procedure table. | ASan/UBSan; `37_procedure_count_32` and `_33`. |
 | 13 | HIGH | `pass1.c:1054` | Call count can write beyond the allocated call table. | ASan heap-buffer-overflow; `38_call_count_256`. |
 
-## Additional unconfirmed boundary risks
+## Additional boundary risks resolved in the final pass
 
-These sites lack strict bounds checks in the reviewed paths, but the current
-`.trf` templates did not isolate a sanitizer failure. They are static-review
-risks, not confirmed runtime findings:
+These static-review findings lacked isolated sanitizer reproducers in the
+initial audit. The final pass adds bounds checks and targeted executable-level
+validation:
 
-| Severity | Location | Risk / limitation |
+| Severity | Location | Resolution and validation |
 |---|---|---|
-| MEDIUM | `pass1.c:154-156, 664-680`; `Cind`/`Root` | One-based cursors may reach index 256 in 256-entry arrays. Long input hits the card-padding failure first, so these writes were not isolated. |
-| MEDIUM | `pass1.c:1138-1152, 1257`; `Lind` | The global local-index cursor is incremented and used without a strict upper-bound guard. `29_local_index_pool_*` did not reproduce an overflow. |
-| MEDIUM | `pass1.c:353-372, 664-680`; `tun.c:247-274` | Profile synonym counts are not capped before table writes; dedicated profile/configuration fixtures are needed to verify reachability and exact threshold. |
-| MEDIUM | `trfu.c:91-99, 359-375` | A 32-character rule can be followed by a terminator at `Rule[32]`, outside the 32-byte field. No executable-level fixture was run. |
-| MEDIUM | `trfu.c:74, 97-98, 435-444, 713-724` | Configuration and command-line data are copied/concatenated into 128-byte fields without a demonstrated fit check. No executable-level fixture was run. |
-| MEDIUM | `trefor.c:235-258, 317-348` and corresponding `trefor_95.c` code | Path and filename copies use fixed-size arrays without complete length validation; an empty output-directory argument can also read before the buffer. Not reproduced by the `.trf` corpus. |
+| MEDIUM | `pass1.c` `Lind`, `pass2.c`/`pass2_95.c` `Lindt` | Writes are bounded before indexing; one-based copies stop at `LC-1`. `corpus_22_local_index_256/257` pass under ASan/UBSan. |
+| MEDIUM | `pass1.c` `Cind`/`Root` | One-based writes are guarded before index 256; the maximum valid index is 255. |
+| MEDIUM | `pass1.c` profile tables; `tun.c` generated tables | Synonyms are capped against `Order`, `Pslsl`, and `Tslsl`; built-in word counts and storage are validated. A profile with 27 added synonyms succeeds; the 28th is rejected before writing. |
+| MEDIUM | `trfu.c` `Letters[].Rule` | Rule length is checked before copying; 31 characters fit, and 32 are rejected. |
+| MEDIUM | `trfu.c` command/argument fields | Configuration commands, accumulated compiler options, and filenames are checked against their 128-byte destinations before copying. |
+| MEDIUM | `trefor.c`, `trefor_95.c` path handling | Include search joins and composed output paths are capacity-checked; empty output directories and overlong output paths return an error without underflow or truncation. |
 
 The `LDEFMAX` definition-text and tested aggregate `LINDMAX` boundaries did not
 produce sanitizer findings. The main text buffer's checked limit reports
@@ -53,9 +53,9 @@ confirmed overflow.
 
 ## Validation
 
-The sanitizer build ran 72 corpus cases and the golden suite (73 CTest tests):
-30 corpus cases failed with the reproduced ASan/UBSan findings, while 42
-corpus cases and the golden suite passed. These failures are retained as
-regressions. On the macOS/AppleClang run, LeakSanitizer was unavailable; ASan
-and UBSan were enabled. No preprocessor `.c` or `.h` source was changed as
-part of this test-and-audit work.
+Final validation: regular and sanitizer CTest each pass **73/73**; the Perl
+golden runner passes **60/60**. The OpenStella scan checks **42/42** files and
+reports zero sanitizer findings, crashes, or timeouts (24 exit successfully;
+18 return nonzero for ordinary processing errors). On macOS/AppleClang,
+LeakSanitizer is disabled because the platform runtime does not support it;
+AddressSanitizer and UndefinedBehaviorSanitizer are enabled.

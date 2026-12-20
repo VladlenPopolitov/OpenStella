@@ -1,38 +1,37 @@
 # Trefor fixed-buffer audit
 
-Scope: C and header sources in this `trefor` directory. The audit was read-only;
-the preprocessor sources were not changed. The table records the capacities
-and boundary behavior found during review. “Unchecked” means the relevant
-counter or copy has no guard at its write site; it does not assert that every
-listed input has already been reproduced.
+Scope: C and header sources in this `trefor` directory. The first inventory and
+reproduction results below record the initial pre-fix audit. The final status
+section records the subsequent bounds fixes and verification.
 
 | Source | Buffer or limit | Capacity | Boundary review |
 |---|---|---:|---|
 | `pass1.c:37-48, 505-515` | `Card` (`LC=256`) | 513 bytes | `fgets` bounds a card read, but the header-padding `memset` uses `LC-lcard-1`; for `lcard >= LC`, the negative length converts to a large `size_t`. No `lcard < LC` guard protects it. |
 | `pass1.c:54, 1198-1216, 1224-1235` | `FileName` (`LC`) | 256 bytes | Include-name characters and the terminator/extension use an incremented, one-based index without a length guard. Long include names can write past the array. |
 | `pass1.c:77-79, 1138-1152, 1257`; `tree.h:87-118`; `trfgen.h:5-13` | `Tnode`, `Opcon`, `Plind` node tables (`NODEMAX`) | 2,048 entries | New-node writes and the subsequent `Plind[Lnodes]` write are not protected by a capacity check. The latter is out of bounds at `Lnodes == NODEMAX`. |
-| `pass1.c:77-79, 1138-1152, 1257`; `tree.h:87-118`; `trfgen.h:5-13` | `Lind` global local-index storage (`LINDMAX`) | 8,192 entries | The local-index cursor is incremented and used without a strict upper-bound check. |
-| `pass1.c:154-156, 664-680, 1257` | `Cind`, `Root` (`LC`) | 256 entries each | One-based character cursors can reach index 256; no bound check prevents the out-of-range write. |
-| `pass1.c:353-372, 189-223`; `trfgen.h:21-25`; `tun.c:81-82, 247-274` | Profile synonym tables `Pslsl`, `Order`, `Tslsl` (`SWMAX`) | 65, 64, 1,024 entries | Profile synonym count is not capped before writes. The 28th added synonym can exceed `Order[63]` and `Pslsl[64]`; later lookup indices depend on that count. |
+| `pass1.c:77-79, 1138-1152, 1257`; `tree.h:87-118`; `trfgen.h:5-13` | `Lind` global local-index storage (`LINDMAX`) | 8,192 entries | Initial finding: cursor writes lacked an upper-bound check. The final fix checks `Clind` and each local index before writing. |
+| `pass1.c:154-156, 664-680, 1257` | `Cind`, `Root` (`LC`) | 256 entries each | Initial finding: cursors could reach index 256. The final fix rejects the next increment before the write; maximum index is 255. |
+| `pass1.c:353-372, 189-223`; `trfgen.h:21-25`; `tun.c:81-82, 247-274` | Profile synonym tables `Pslsl`, `Order`, `Tslsl` (`SWMAX`) | 65, 64, 1,024 entries | Initial finding: no count cap. The final fix validates count and byte capacity; 27 added synonyms pass and the 28th is rejected. |
 | `pass1.c:58, 793-801, 1247-1249`; `trfgen.h:32-33` | Include-level stacks `Oldlis`, `Oldlst` (`MAXLEVEL`) | 5 entries each | The `Incl00 < MAXLEVEL` guard permits a push from level 4, then increments to index 5 before writing. Valid array indices are 0–4. |
 | `pass1.c:83-86, 594-598, 619-665, 745-772, 775-780, 1001-1054`; `tree.h:95-107`; `trfgen.h:11-13, 17, 43-45` | Alias, case, procedure and call tables (`NDEFMAX`, `LDEFMAX`, `NCASEMAX`, `PROCMAX`, `CALLMAX`) | 2,048 aliases; 30,000 definition bytes; 200 cases; 32 procedures; 256 calls | Counters such as `Ndef`, `Calias`, `Jcase`, `Nproc`, and `Ncall` are incremented and then used as indices without checks. One-based `Palias[Ndef+1]` can exceed its table; the other stacks can exceed their declared capacities. |
-| `pass2.c:271-275, 377-380, 439-441, 489-491`; `pass2_95.c:272-276, 378-381, 440-442, 491-493`; `trfgen.h:27` | `Alias`, `Lindt`, `VARLV` (`LC`) | 256 entries each | `Alias`/`Lindt` use one-based cursors that can reach 256; `VARLV` has no maximum-length check. |
+| `pass2.c:271-275, 377-380, 439-441, 489-491`; `pass2_95.c:272-276, 378-381, 440-442, 491-493`; `trfgen.h:27` | `Alias`, `Lindt`, `VARLV` (`LC`) | 256 entries each | `Alias` and `Lindt` writes are bounded to valid one-based indexes; `VARLV` remains a separate unchecked limit outside the final six findings. |
 | `pass2.c:251-255, 664-671, 713-717`; `pass2_95.c:252-256, 665-672, 714-718`; `trfgen.h:15` | `VARDO` (`NDOMAX`) | 64 entries | The DO-variable cursor starts at 1 and advances for each alphanumeric character without checking the array capacity. |
 | `pass2.c:250-289, 365-403, 513-516, 643-647, 658-672, 773-786, 899`; corresponding sites in `pass2_95.c`; `trfgen.h:15-19, 37, 39, 43` | Node/alias/state/loop/procedure stacks (`STNODE`, `STALS`, `NSTATEMAX`, `NDOMAX`, `PROCMAX`) | 500, 200, 256, 64, 32 entries | Pushes increment cursors and immediately index arrays without capacity checks. Several stacks are one-based; case/select processing may advance `Ssptr` by `2*Nc`. |
-| `trfu.c:91-99, 359-375` | `Letters[].Rule` (`RULE_LEN`) | 32 bytes | The copy loop permits 32 characters and then writes a terminator at `Rule[32]`, past the field. |
-| `trfu.c:74, 97-98, 435-444, 713-724` | `Actions[].command`, `Letters[].Contents` | 128 bytes each | Configuration commands, command-line options and filenames are copied/concatenated without proving that the source fits these fields. |
-| `trefor.c:235-258, 317-348`; corresponding code in `trefor_95.c` | `path`, `Temp`, `fname` | 200, 256, 256 bytes | `.trfrc` path plus filename and command-line output/input path copies are unchecked. An empty output-directory argument also makes `Temp[LTemp-1]` read before the array. |
+| `trfu.c:91-99, 359-375` | `Letters[].Rule` (`RULE_LEN`) | 32 bytes | Initial finding: a 32-character rule put its terminator out of bounds. The final fix permits at most 31 characters. |
+| `trfu.c:74, 97-98, 435-444, 713-724` | `Actions[].command`, `Letters[].Contents` | 128 bytes each | Initial finding: config/CLI strings were unchecked. The final fix validates each source length before copying or concatenating. |
+| `trefor.c:235-258, 317-348`; corresponding code in `trefor_95.c` | `path`, `Temp`, `fname` | 200, 256, 256 bytes | Initial finding: path joins and output-path composition were unchecked, and an empty output directory underflowed. The final fix validates each composed length and rejects the empty argument. |
 | `trefor.c:53-59, 364-380`; `tree.h:87-107`; `trfgen.h:5-13` | Heap-backed `text`, `Lind`, `Atext` partitions | Macro-derived | Allocation failure is checked; the partitions use matching sizes. `CheckText` rejects `ltext >= NTEXTMAX`, and normal text append macros check the updated position. No independent allocation-size flaw was identified in those paths. |
 | `pass2.c:266, 976-979, 1003-1004, 1042-1043`; corresponding code in `pass2_95.c`; `trfgen.h:27-29` | `Outcard` and output column limit (`LCOUT`) | `LC+2` bytes; 72 columns (192/132 in alternate variants) | Writer flushes at `LCOUT`; reviewed copy ranges fit the configured buffer under current transitions. Retain boundary tests if writer-state logic or `LCOUT` changes. |
 | `dtcdia.c:11-54`; `tun.c:104-105, 139-159, 202-225, 247-274, 500-537` | Diagnostic and generator lookup/alignment arrays | Fixed arrays | Current diagnostic callers reserve the final NUL byte; tuning byte tables and alignment writes fit their declared extents. No input-driven boundary issue was identified in these sites. |
 
-## Input-driven regression cases
+## Historical input-driven reproductions (before fixes)
 
 `tests/generate_corpus.py` generates the boundary families below. The full
 generated corpus is registered by the existing `tests/corpus/*.txt` CMake
 glob; matching `.inc` files are copied beside their test input and every
 corpus test has a 30-second CTest timeout. Large inputs are generated rather
-than stored as multi-megabyte files.
+than stored as multi-megabyte files. The observations in this table describe
+the initial sanitizer run, not the current fixed build.
 
 | Corpus files | Intended limit | Observed result |
 |---|---|---|
@@ -66,7 +65,7 @@ synonym table. Their risks are retained in this inventory and should be tested
 with dedicated executable-level fixtures if those utilities are included in a
 later sanitizer test harness.
 
-## Sanitizer results
+## Initial sanitizer results (before fixes)
 
 Command:
 
@@ -77,13 +76,11 @@ cmake --build build-asan --parallel
 ctest --test-dir build-asan --output-on-failure
 ```
 
-Final run: **72 corpus cases plus `trefor_golden` (73 CTest tests)**. The
+Initial run: **72 corpus cases plus `trefor_golden` (73 CTest tests)**. The
 golden suite and 42 CTest cases passed; **30 corpus cases failed because ASan
 and/or UBSan reported the expected bugs**. These failing tests are intentional
-regressions for later source fixes. No Trefor C or header source was changed.
-On this Darwin build LeakSanitizer is disabled because the platform ASan
-runtime does not support `detect_leaks=1`; AddressSanitizer and
-UndefinedBehaviorSanitizer remain enabled.
+regressions retained for source fixes. On this Darwin build LeakSanitizer was
+disabled because the platform ASan runtime does not support `detect_leaks=1`.
 
 The following are the complete application stack frames from the first
 sanitizer trace for each distinct reproduced path. CTest output also contains
@@ -266,6 +263,20 @@ SUMMARY: AddressSanitizer: heap-buffer-overflow pass1.c:1054 in pass1
 
 Some audited inputs are not directly expressible as a `.trf` corpus case:
 `trfu` consumes configuration/command-line data, while `tun` loads the profile
-synonym table. Their findings remain in the inventory; they need executable-
-level fixtures for those programs. Current text-pool, aggregate local-index,
-and output-card probes did not reproduce a sanitizer finding.
+synonym table. They were checked with temporary executable-level fixtures.
+
+## Final verification
+
+- Regular CTest: **73/73**; ASan/UBSan CTest: **73/73**.
+- Golden regression runner: **60/60**.
+- `corpus_22_local_index_256` and `_257`: pass with no sanitizer diagnostics.
+- Temporary boundary checks: profile synonyms 27 accepted/28 rejected;
+  empty and oversized output directories rejected; oversized composed paths,
+  include search paths, rules, configuration commands, filenames, and
+  compiler-option strings handled without sanitizer findings.
+- OpenStella scan: **42/42** files checked; **0** sanitizer findings,
+  crashes, or timeouts. Of these, 24 exited successfully and 18 had ordinary
+  nonzero processing results.
+
+LeakSanitizer is disabled on this Darwin/AppleClang runtime; ASan and UBSan
+were enabled.

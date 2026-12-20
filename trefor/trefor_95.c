@@ -76,6 +76,14 @@ int substring(char* dest, char* src,int i1,int i2)
  return i2-i1;
 }
 
+static int AppendPath(char *path,size_t size,const char *part)
+{
+ size_t path_len=strlen(path),part_len=strlen(part);
+ if(path_len>=size || part_len>=size-path_len) return 0;
+ memcpy(path+path_len,part,part_len+1);
+ return 1;
+}
+
 
 /* Yaroslav
 // function deletes "blank" symbols at end of string
@@ -174,7 +182,7 @@ char *rcpath[]= {
 extern char **environ;
 #endif
 
-  int i,j;
+  size_t i;
   char buffer[BUFFER_SIZE];
   FILE *in;
        char* pathStart="# PATH";//change the comment starting pathlist
@@ -191,13 +199,23 @@ extern char **environ;
     if(strlen(environ[i])>5 &&
      (!memcmp(environ[i],"home=",5) || !memcmp(environ[i],"HOME=",5)))
     {
-     for(j=5;*(environ[i]+j)!=0 && j<BUFFER_SIZE+4-sizeof(RCFILENAME);++j)
-      buffer[j-5]=*(environ[i]+j);
-     buffer[j-5]=0;
-     if(strlen(buffer)>0 && buffer[strlen(buffer)-1]!='/')
-       strcat(buffer,"/");
-     strcat(buffer,RCFILENAME);
-     in=fopen(buffer,"r");
+     {
+      size_t home_len;
+      const char *home=environ[i]+5;
+      home_len=strlen(home);
+      if(home_len<sizeof(buffer)){
+       memcpy(buffer,home,home_len+1);
+       if(home_len>0 && buffer[home_len-1]!='/' &&
+          !AppendPath(buffer,sizeof(buffer),"/"))
+        break;
+       if(AppendPath(buffer,sizeof(buffer),RCFILENAME))
+        in=fopen(buffer,"r");
+       else
+        fprintf(stderr,"Configuration path is too long\n");
+      } else {
+       fprintf(stderr,"Configuration path is too long\n");
+      }
+     }
      #ifdef DEBUG
       fprintf(stderr,"Trying %s\n",buffer);
      #endif
@@ -211,8 +229,8 @@ extern char **environ;
      if(strlen(rcpath[i])<BUFFER_SIZE-sizeof(RCFILENAME)){
      strcpy(buffer,rcpath[i]);
      if(strlen(buffer)>0 && buffer[strlen(buffer)-1]!='/')
-       strcat(buffer,"/");
-     strcat(buffer,RCFILENAME);
+       if(!AppendPath(buffer,sizeof(buffer),"/")) continue;
+     if(!AppendPath(buffer,sizeof(buffer),RCFILENAME)) continue;
      in=fopen(buffer,"r");
      #ifdef DEBUG
       fprintf(stderr,"Trying %s\n",buffer);
@@ -223,8 +241,10 @@ extern char **environ;
     }
    }
 
+  } else {
+    memcpy(buffer,RCFILENAME,sizeof(RCFILENAME));
   }
-       pathInfo=fopen(buffer,"r");//search for pathlist in trf config file
+       pathInfo=in;//search for pathlist in trf config file
 #ifdef DEBUG
         fprintf(stderr,"pathInfo .trfrc %s\n",buffer);
 #endif
@@ -253,7 +273,10 @@ extern char **environ;
          if (!strcmp(path,pathEnd)) break;
          path[0]=' ';
          deleteBlank(path);
-         strcat(path,filename);
+         if(!AppendPath(path,sizeof(path),filename)){
+          fprintf(stderr,"Include search path is too long\n");
+          continue;
+         }
          attempt=fopen(path,mode);
         }//endwhile
         fclose(pathInfo);
@@ -271,6 +294,7 @@ extern char **environ;
 int main(int argc,char **argv){
     Integer4 nodall,Ntrees,inbyte,iconcd;
     unsigned Ttime,CPUtime,Btime;
+    size_t output_dir_len,input_len,base_len;
     char DateTime[40];
 /* filename path '1'  */
  /***************** Date and time *************************/
@@ -306,6 +330,10 @@ int main(int argc,char **argv){
 #endif
  /****************** Open file ****************************/
       if(argc<2) return (28); //no filename provided
+      if(argc>=3 && argv[2][0]=='\0') {
+         fprintf(stderr,"Output directory is empty\n");
+         return 28;
+      }
 // Yaroslav Urzhumov
 // In the future one may place here a set of file opening trials
 // Try first in the current dir, then in the list of directories given in a special file
@@ -319,33 +347,55 @@ int main(int argc,char **argv){
       if(Include[0]==NULL) //retry in different directory if path options are provided
          exit(28); //  file not found
       if(argc<3)
-	strcpy(Temp,CURRENT_DIR);
+	output_dir_len=strlen(CURRENT_DIR);
       else
-	strcpy(Temp,argv[2]);
+	output_dir_len=strlen(argv[2]);
+      if(output_dir_len>=sizeof(Temp)) {
+	fprintf(stderr,"Output directory is too long\n");
+	fclose(Include[0]);
+	return 28;
+      }
+      if(argc<3)
+	memcpy(Temp,CURRENT_DIR,output_dir_len+1);
+      else
+	memcpy(Temp,argv[2],output_dir_len+1);
       if(argc<4)
 	Lstchar='1';
       else
 	Lstchar=argv[3][0];
       Lstchar=Lstchar=='1'?1:0;
-      LTemp=strlen(Temp);
+      LTemp=(int)output_dir_len;
 	if (
       #if !(COLON_IN_NAME)
 	Temp[LTemp-1]!=':' &&
       #endif
 	Temp[LTemp-1]!=DIR_DELIMITER ) {
-	  LTemp++;
-	  strcat(Temp,sDIR_DELIMITER);
+	  if(output_dir_len+strlen(sDIR_DELIMITER)>=sizeof(Temp)) {
+	    fprintf(stderr,"Output path is too long\n");
+	    fclose(Include[0]);
+	    return 28;
+	  }
+	  AppendPath(Temp,sizeof(Temp),sDIR_DELIMITER);
+	  output_dir_len+=strlen(sDIR_DELIMITER);
 	}
-	strcpy(fname,Temp);
-	{int i;
-	   i=strlen(argv[1])-1;
-	   while(i>=0  && argv[1][i] != '.'  ) --i;
-	   if(i>=0){
-	     memcpy(fname+LTemp,argv[1],i+1);
-	     memcpy(Temp+LTemp, argv[1],i+1);
-         strcpy(fname+LTemp+i+1,LST_EXTENTION);
-         strcpy(Temp+LTemp+i+1,FOR_EXTENTION);
-	   }
+      LTemp=(int)output_dir_len;
+	memcpy(fname,Temp,output_dir_len+1);
+	input_len=strlen(argv[1]);
+	base_len=input_len;
+	while(base_len>0 && argv[1][base_len-1]!='.') --base_len;
+	if(base_len>0){
+	  if(output_dir_len+base_len+strlen(LST_EXTENTION)+1>sizeof(fname) ||
+	     output_dir_len+base_len+strlen(FOR_EXTENTION)+1>sizeof(Temp)) {
+	    fprintf(stderr,"Output filename is too long\n");
+	    fclose(Include[0]);
+	    return 28;
+	  }
+	  memcpy(fname+LTemp,argv[1],base_len);
+	  memcpy(Temp+LTemp,argv[1],base_len);
+	  memcpy(fname+LTemp+base_len,LST_EXTENTION,
+	      strlen(LST_EXTENTION)+1);
+	  memcpy(Temp+LTemp+base_len,FOR_EXTENTION,
+	      strlen(FOR_EXTENTION)+1);
 	}
 	Include[OUTPUT]=fopen(Temp,"w");
 	if(Include[OUTPUT]==NULL){
